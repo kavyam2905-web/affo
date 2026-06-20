@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>StayEase | Affordable PG Finder</title>
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script src="https://www.gstatic.com/firebasejs/10.0.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.0.0/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.0.0/firebase-firestore-compat.js"></script>
+</head>
+<body class="bg-gray-50 font-sans text-gray-800">
+
+    <nav class="bg-white shadow-sm sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
+            <div class="flex items-center gap-2">
+                <i class="fa-solid fa-house-chimney-window text-indigo-600 text-2xl"></i>
+                <span class="text-xl font-bold tracking-tight text-gray-900">Stay<span class="text-indigo-600">Ease</span></span>
+            </div>
+            <div class="flex items-center gap-4">
+                <button id="authBtn" onclick="toggleModal('authModal')" class="text-sm font-semibold text-indigo-600 hover:text-indigo-800 cursor-pointer">
+                    <i class="fa-solid fa-user-circle mr-1"></i> Login / Signup
+                </button>
+                
+                <button onclick="checkAuthAndOpen('userModal')" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition cursor-pointer shadow-sm">
+                    <i class="fa-solid fa-plus mr-1"></i> Suggest a PG
+                </button>
+                <button onclick="checkAuthAndOpen('ownerModal')" class="border border-gray-300 hover:bg-gray-50 text-gray-700 px-4 py-2 rounded-lg text-sm font-medium transition cursor-pointer">
+                    <i class="fa-solid fa-building-user mr-1"></i> Owner Portal
+                </button>
+            </div>
+        </div>
+    </nav>
+
+    <header class="bg-gradient-to-r from-slate-900 to-indigo-950 text-white py-16 px-4 text-center">
+        <div class="max-w-3xl mx-auto">
+            <h1 class="text-4xl md:text-5xl font-extrabold mb-4">Find Verified PGs Near You</h1>
+            <p class="text-indigo-200 text-base md:text-lg mb-8">Crowdsourced addresses. Owner-verified rooms. Zero brokerage.</p>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+        <h2 class="text-2xl font-bold text-gray-900 mb-8">Available Listings</h2>
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8" id="pgContainer">
+            <div class="col-span-full text-center py-12 text-gray-400">
+                <i class="fa-solid fa-circle-notch fa-spin text-2xl mb-2 text-indigo-600"></i>
+                <p>Loading listings from database...</p>
+            </div>
+        </div>
+    </main>
+
+    <div id="authModal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-sm w-full p-6 relative shadow-xl">
+            <button onclick="toggleModal('authModal')" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600 cursor-pointer"><i class="fa-solid fa-xmark text-xl"></i></button>
+            <h3 id="authModalTitle" class="text-xl font-bold mb-1">Account Login</h3>
+            <p class="text-xs text-gray-500 mb-5">Access your account to add or manage PG listings.</p>
+            
+            <form id="authForm" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 mb-1">Email Address</label>
+                    <input type="email" id="authEmail" required placeholder="name@example.com" class="w-full border border-gray-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 mb-1">Password</label>
+                    <input type="password" id="authPassword" required placeholder="••••••••" class="w-full border border-gray-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                </div>
+                <button type="submit" id="authSubmitBtn" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2.5 rounded-lg text-sm transition cursor-pointer">Login</button>
+            </form>
+            <div class="mt-4 text-center">
+                <button id="toggleAuthMode" class="text-xs text-indigo-600 hover:underline cursor-pointer">Don't have an account? Sign Up</button>
+            </div>
+        </div>
+    </div>
+
+    <div id="userModal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 relative shadow-xl">
+            <button onclick="toggleModal('userModal')" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600 cursor-pointer"><i class="fa-solid fa-xmark text-xl"></i></button>
+            <h3 class="text-xl font-bold mb-1">Suggest a PG Listing</h3>
+            <p class="text-xs text-gray-500 mb-5">Spotted a PG nearby? Help others by adding its location details. Room snapshots are restricted to verified owners.</p>
+            
+            <form id="userForm" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 mb-1">PG Name</label>
+                    <input type="text" id="userPgName" required placeholder="e.g., Nest Finder PG" class="w-full border border-gray-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 mb-1">Complete Address</label>
+                    <textarea id="userPgAddress" required rows="2" placeholder="Street layout, near landmark, city name..." class="w-full border border-gray-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none"></textarea>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 mb-1">Your Contact Details (Phone / WhatsApp)</label>
+                    <input type="text" id="userContact" required placeholder="e.g., +91 98765 43210" class="w-full border border-gray-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 mb-1">Building Exterior Image URL</label>
+                    <input type="url" id="userPgImage" required placeholder="https://images.unsplash.com/photo-1555636222-cae831e87094" class="w-full border border-gray-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                </div>
+                <button type="submit" class="w-full bg-indigo-600 hover:bg-indigo-700 text-white font-medium py-2.5 rounded-lg text-sm transition mt-2 cursor-pointer">Post Public Listing</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="ownerModal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-6 relative shadow-xl">
+            <button onclick="toggleModal('ownerModal')" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600 cursor-pointer"><i class="fa-solid fa-xmark text-xl"></i></button>
+            <h3 class="text-xl font-bold mb-1">Owner Management Access</h3>
+            <p class="text-xs text-gray-500 mb-5">Claim an existing crowdsourced address entry to declare monthly rents and actual bedroom pictures.</p>
+            
+            <form id="ownerForm" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 mb-1">Choose Listed PG</label>
+                    <select id="ownerPgSelect" class="w-full border border-gray-300 rounded-lg p-2.5 text-sm bg-white focus:ring-2 focus:ring-indigo-500 focus:outline-none"></select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 mb-1">Monthly Rent Cost (₹)</label>
+                    <input type="number" id="ownerPrice" required placeholder="e.g., 6500" class="w-full border border-gray-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 mb-1">Official Owner Contact Details</label>
+                    <input type="text" id="ownerContact" required placeholder="e.g., Call Owner: 9988776655" class="w-full border border-gray-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-gray-700 mb-1">Interior Bed/Room Photo URL</label>
+                    <input type="url" id="ownerRoomImage" required placeholder="https://images.unsplash.com/photo-1522771739844-6a9f6d5f14af" class="w-full border border-gray-300 rounded-lg p-2.5 text-sm focus:ring-2 focus:ring-indigo-500 focus:outline-none">
+                </div>
+                <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-medium py-2.5 rounded-lg text-sm transition mt-2 cursor-pointer">Verify & Apply Room Layout</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        function toggleModal(modalId) {
+            document.getElementById(modalId).classList.toggle('hidden');
+        }
+        // Global auth checking gate helper
+        let currentUser = null;
+        function checkAuthAndOpen(modalId) {
+            if (!currentUser) {
+                alert("Please log in first to perform this action.");
+                toggleModal('authModal');
+            } else {
+                toggleModal(modalId);
+            }
+        }
+    </script>
+    <script src="script.js"></script>
+</body>
+</html>
